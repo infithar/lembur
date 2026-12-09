@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Form SPPD - UP3 Meulaboh</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: Arial, sans-serif; background: #eef2f7; margin: 0; padding: 20px; color: #222; }
+    .wrap { max-width: 820px; margin: auto; background: #fff; border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,.08); overflow: hidden; }
+    header { background: #1f4e79; color: #fff; padding: 18px 24px; }
+    header h1 { margin: 0; font-size: 20px; }
+    header p { margin: 4px 0 0; font-size: 13px; opacity: .85; }
+    form { padding: 20px 24px; }
+    fieldset { border: 1px solid #d7dde5; border-radius: 8px; margin: 0 0 18px; padding: 12px 16px; }
+    legend { font-weight: bold; color: #1f4e79; padding: 0 6px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .full { grid-column: 1 / -1; }
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+    .req { color: #c0392b; }
+    input, select, textarea { width: 100%; padding: 8px 10px; border: 1px solid #c5ccd6;
+            border-radius: 6px; font-size: 14px; font-family: inherit; }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: #1f4e79; }
+    textarea { resize: vertical; min-height: 64px; }
+    .hint { font-size: 11px; color: #777; margin-top: 3px; }
+    .lama { font-size: 13px; font-weight: bold; }
+    .sub { font-weight: bold; color: #1f4e79; margin-top: 6px; }
+    .ttdinfo { font-size: 13px; background: #f3f5f8; padding: 8px 10px; border-radius: 6px; }
+    .kol { font-size: 13px; font-weight: bold; margin-top: 4px; }
+    .drop { display: block; border: 2px dashed #b8c3d1; border-radius: 8px; padding: 18px;
+            text-align: center; cursor: pointer; color: #555; font-weight: normal; font-size: 14px; }
+    .drop.ada { border-color: #2e7d32; background: #f1f8f2; color: #2e7d32; font-weight: bold; }
+    .drop.over { border-color: #1f4e79; background: #eef4fb; }
+    .drop input { display: none; }
+    .actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
+    button { padding: 10px 20px; border: 0; border-radius: 6px; font-size: 14px; cursor: pointer; }
+    button:disabled { opacity: .6; cursor: wait; }
+    .primary { background: #1f4e79; color: #fff; }
+    .secondary { background: #e3e8ef; color: #333; }
+    .msg { margin: 0 24px 20px; padding: 12px 14px; border-radius: 6px; display: none; font-size: 14px; }
+    .ok { background: #e6f4ea; border: 1px solid #9bd3a8; display: block; }
+    .err { background: #fdecea; border: 1px solid #f2a7a0; display: block; }
+    .info { background: #eef4fb; border: 1px solid #b8cde6; display: block; }
+    .hasil { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+    .hasil a, .hasil button { font-size: 13px; padding: 8px 14px; border-radius: 6px; text-decoration: none; }
+    .hasil a { background: #fff; border: 1px solid #1f4e79; color: #1f4e79; font-weight: bold; }
+    #printArea { display: none; }
+    @media print {
+      @page { size: A4; margin: 8mm; }
+      body { background: #fff; padding: 0; margin: 0; }
+      body > *:not(#printArea) { display: none !important; }
+      #printArea { display: block; }
+      #printArea .hal { width: 100%; height: 270mm; overflow: hidden; display: flex; justify-content: center;
+                        align-items: flex-start; break-after: page; page-break-after: always; }
+      #printArea .hal:last-child { break-after: auto; page-break-after: auto; }
+      #printArea img { display: block; max-width: 100%; max-height: 100%; }
+    }
+    @media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Surat Perintah Perjalanan Dinas</h1>
+    <p>Isi data di bawah. PDF SPPD dibuat otomatis dan bisa langsung di-print bersama surat undangan.</p>
+  </header>
+
+  <form id="f" onsubmit="kirim(event)">
+    <fieldset>
+      <legend>1. Pejabat yang berwenang memberi perintah</legend>
+      <div class="grid">
+        <div class="full"><label>Pilih pejabat</label>
+          <select id="selPemberi" class="selPeg" onchange="pilihPemberi(this.value)"></select></div>
+        <div><label>Nama <span class="req">*</span></label><input name="pNama" required></div>
+        <div><label>Grade / NIP <span class="req">*</span></label><input name="pGradeNip" required></div>
+        <div class="full"><label>Jabatan <span class="req">*</span></label>
+          <input name="pJabatan" required><input type="hidden" name="pSingkat"></div>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>2. Pegawai yang diperintah</legend>
+      <div class="grid">
+        <div class="full"><label>Pilih pegawai</label>
+          <select id="selPegawai" class="selPeg" onchange="pilihPegawai(this.value)"></select>
+          <div class="hint">Atasan langsung &amp; atasan terisi otomatis. Pegawai lain? Ketik manual atau tambahkan di sheet "Data Pegawai".</div></div>
+        <div><label>Nama <span class="req">*</span></label><input name="nama" required></div>
+        <div><label>Grade / NIP <span class="req">*</span></label>
+          <input name="gradeNip" required placeholder="mis. 18 / 9012345A"></div>
+        <div class="full"><label>Jabatan <span class="req">*</span></label><input name="jabatan" required></div>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Detail Perjalanan</legend>
+      <div class="grid">
+        <div class="full"><label>3. Maksud Perjalanan Dinas / Tujuan Kegiatan Dinas <span class="req">*</span></label>
+          <textarea name="maksud" required
+            placeholder="Melaksanakan perjalanan dinas dalam rangka ..."></textarea></div>
+
+        <div class="full">
+          <label>4. Transportasi yang dipergunakan <span class="req">*</span></label>
+          <input name="transportasi" list="trans" required>
+          <datalist id="trans">
+            <option>Kendaraan Umum</option><option>Kendaraan Dinas</option>
+            <option>Pesawat Udara</option><option>Kapal Laut</option>
+          </datalist>
+        </div>
+
+        <div><label>5a. Tempat berangkat (tempat kedudukan) <span class="req">*</span></label>
+          <input name="tempatBerangkat" required></div>
+        <div><label>5b. Tempat tujuan <span class="req">*</span></label>
+          <input name="tempatTujuan" required placeholder="mis. Kota Medan"></div>
+
+        <div><label>6b. Tanggal berangkat <span class="req">*</span></label>
+          <input type="date" name="tglBerangkat" required onchange="hitungLama()"></div>
+        <div><label>6c. Tanggal harus kembali <span class="req">*</span></label>
+          <input type="date" name="tglKembali" required onchange="hitungLama()"></div>
+        <div><label>6a. Lamanya perjalanan dinas</label><div class="lama" id="lama">-</div></div>
+        <div><label>No Trip</label><input name="noTrip"></div>
+
+        <div class="full"><label>7. Urgensi Pelaksanaan Dinas / Justifikasi Harus Dilaksanakan Luring</label>
+          <textarea name="urgensi"
+            placeholder="Perjalanan perlu dilaksanakan sesuai dengan surat Nomor ..."></textarea></div>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Pengesahan</legend>
+      <div class="grid">
+        <div><label>Dikeluarkan di</label><input name="dikeluarkanDi"></div>
+        <div><label>Pada tanggal</label><input type="date" name="padaTanggal"></div>
+        <div class="full hint">Kosongkan jika ingin diisi manual (tampil titik-titik di PDF).</div>
+
+        <div class="full sub">Kolom tanda tangan (kiri &rarr; kanan)</div>
+        <div class="full ttdinfo">Kolom 1: <b id="infoPemberi">Pejabat pemberi perintah</b> (dari bagian 1)</div>
+
+        <div class="full kol">Kolom 2 &ndash; Atasan Langsung</div>
+        <div><label>Jabatan</label><input name="lJabatan" list="jab" placeholder="mis. Asman Jarkon"></div>
+        <div><label>Nama</label><input name="lNama"></div>
+
+        <div class="full kol">Kolom 3 &ndash; Pejabat lain (opsional)</div>
+        <div><label>Jabatan</label><input name="xJabatan" list="jab" placeholder="mis. MULP ....."></div>
+        <div><label>Nama</label><input name="xNama"></div>
+
+        <div class="full kol">Kolom 4 &ndash; Atasan</div>
+        <div><label>Jabatan</label><input name="aJabatan" list="jab" placeholder="mis. MUP3"></div>
+        <div><label>Nama</label><input name="aNama"></div>
+
+        <div class="full hint">Nama kosong tampil sebagai titik-titik. Kolom yang jabatan &amp; namanya kosong tidak dicetak.</div>
+        <datalist id="jab"></datalist>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Surat Undangan (jika ada)</legend>
+      <label class="drop" id="drop">
+        <input type="file" id="undangan" accept="application/pdf,image/*" onchange="pilihFile(this.files[0])">
+        <span id="dropTxt">Klik atau seret file ke sini &mdash; PDF / JPG / PNG, maks. 10 MB</span>
+      </label>
+      <div class="hint">Jika diupload, saat print yang tercetak: SPPD lalu surat undangan.
+        <a href="#" id="hapusFile" style="display:none" onclick="hapusFile(event)">Hapus file</a></div>
+    </fieldset>
+
+    <div class="actions">
+      <button type="reset" class="secondary" onclick="setTimeout(function () { hapusFile(); hitungLama(); isiSelect(); f.tempatBerangkat.value = KONFIG.TEMPAT_KEDUDUKAN || ''; f.dikeluarkanDi.value = KONFIG.DIKELUARKAN_DI || ''; })">Reset</button>
+      <button type="submit" class="secondary" id="btnSimpan" data-print="0">Simpan</button>
+      <button type="submit" class="primary" id="btnPrint" data-print="1">&#128424; Simpan &amp; Print</button>
+    </div>
+  </form>
+
+  <div id="msg" class="msg"></div>
+</div>
+
+<!-- Halaman yang dicetak (SPPD + undangan); hanya tampil saat print -->
+<div id="printArea"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+  /* Alamat Google Apps Script (mesin penyimpan di belakang layar) */
+  const API = 'https://script.google.com/macros/s/AKfycbyS6w766QUYXzlPYyRwlvAUIwroY8NM2WYsyWQr1BpIBkrXyPf-zoQEsja0tiqVwNJk/exec';
+
+  let PEGAWAI = [], PEMBERI_NIP = '', KONFIG = {};
+  const byNip = {};
+  const f = document.getElementById('f');
+
+  /** Panggil Apps Script tanpa membawa login Google (menghindari masalah /u/1/) */
+  async function api(action, payload) {
+    const res = await fetch(API, {
+      method: 'POST',
+      credentials: 'omit',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(Object.assign({ action: action }, payload))
+    });
+    const out = await res.json();
+    if (!out.ok) throw new Error(out.error || 'Gagal menghubungi server.');
+    return out.hasil;
+  }
+
+  async function muatData() {
+    const msg = document.getElementById('msg');
+    const tombol = document.querySelectorAll('.actions button[type=submit]');
+    tombol.forEach(function (b) { b.disabled = true; });
+    msg.className = 'msg info'; msg.textContent = 'Memuat data pegawai...';
+    try {
+      const res = await fetch(API + '?api=data', { credentials: 'omit' });
+      const out = await res.json();
+      if (!out.ok) throw new Error(out.error || 'Data tidak tersedia.');
+      PEGAWAI = out.pegawai || [];
+      KONFIG = out.config || {};
+      PEMBERI_NIP = KONFIG.PEMBERI_NIP || '';
+      PEGAWAI.forEach(function (p) { if (p.nip) byNip[p.nip] = p; });
+      const dl = document.getElementById('jab');
+      dl.innerHTML = '';
+      PEGAWAI.forEach(function (p) { const o = document.createElement('option'); o.value = p.singkat; dl.appendChild(o); });
+      f.tempatBerangkat.value = KONFIG.TEMPAT_KEDUDUKAN || '';
+      f.dikeluarkanDi.value = KONFIG.DIKELUARKAN_DI || '';
+      isiSelect();
+      msg.className = 'msg';
+      tombol.forEach(function (b) { b.disabled = false; });
+    } catch (e) {
+      msg.className = 'msg err';
+      msg.textContent = 'Gagal memuat data pegawai: ' + e.message + '. Periksa koneksi internet lalu muat ulang halaman.';
+    }
+  }
+
+  /* ---------- Data pegawai & atasan ---------- */
+  function esc(t) {
+    return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function gradeNip(p) { return p.grade ? p.grade + ' / ' + p.nip : p.nip; }
+
+  function isiSelect() {
+    document.querySelectorAll('.selPeg').forEach(function (sel) {
+      let html = '<option value="">- Pilih dari daftar pegawai -</option>', grup = {};
+      PEGAWAI.forEach(function (p, i) { (grup[p.bidang] = grup[p.bidang] || []).push(i); });
+      Object.keys(grup).forEach(function (b) {
+        html += '<optgroup label="' + esc(b) + '">' + grup[b].map(function (i) {
+          return '<option value="' + i + '">' + esc(PEGAWAI[i].nama) + ' - ' + esc(PEGAWAI[i].singkat) + '</option>';
+        }).join('') + '</optgroup>';
+      });
+      sel.innerHTML = html;
+    });
+    const idx = PEGAWAI.findIndex(function (p) { return p.nip === PEMBERI_NIP; });
+    if (idx >= 0) { document.getElementById('selPemberi').value = idx; pilihPemberi(idx); }
+    // "Pada tanggal" default hari ini
+    if (!f.padaTanggal.value) {
+      const d = new Date();
+      f.padaTanggal.value = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+    }
+  }
+
+  function pilihPemberi(i) {
+    const p = PEGAWAI[i]; if (!p) return;
+    f.pNama.value = p.nama; f.pGradeNip.value = gradeNip(p);
+    f.pJabatan.value = p.jabatan; f.pSingkat.value = p.singkat;
+    document.getElementById('infoPemberi').textContent = p.singkat + ' – ' + p.nama;
+  }
+
+  function pilihPegawai(i) {
+    const p = PEGAWAI[i];
+    const set = function (n, v) { f[n].value = v || ''; };
+    if (!p) {
+      ['nama', 'gradeNip', 'jabatan', 'lJabatan', 'lNama', 'aJabatan', 'aNama']
+        .forEach(function (n) { set(n, ''); });
+      return;
+    }
+    set('nama', p.nama); set('gradeNip', gradeNip(p)); set('jabatan', p.jabatan);
+    const langsung = byNip[p.atasanNip];
+    const atasan = langsung && byNip[langsung.atasanNip];
+    set('lJabatan', langsung && langsung.singkat); set('lNama', langsung && langsung.nama);
+    set('aJabatan', atasan && atasan.singkat);     set('aNama', atasan && atasan.nama);
+  }
+
+  function hitungLama() {
+    const el = document.getElementById('lama');
+    const a = f.tglBerangkat.value, b = f.tglKembali.value;
+    if (!a || !b) { el.textContent = '-'; el.style.color = '#222'; return; }
+    const hari = Math.round((new Date(b) - new Date(a)) / 86400000) + 1;
+    el.style.color = hari < 1 ? '#c0392b' : '#1f4e79';
+    el.textContent = hari < 1 ? 'Tanggal kembali tidak boleh sebelum tanggal berangkat' : hari + ' hari';
+  }
+
+  /* ---------- Upload surat undangan ---------- */
+  let fileUndangan = null;
+  const MAKS = 10 * 1024 * 1024;
+  const TEKS_DROP = 'Klik atau seret file ke sini — PDF / JPG / PNG, maks. 10 MB';
+
+  function pilihFile(file) {
+    if (!file) return;
+    if (!/^(application\/pdf|image\/)/.test(file.type)) { alert('File harus PDF atau gambar.'); return; }
+    if (file.size > MAKS) { alert('Ukuran file maksimal 10 MB.'); return; }
+    fileUndangan = file;
+    document.getElementById('drop').className = 'drop ada';
+    document.getElementById('dropTxt').textContent =
+      '✔ ' + file.name + ' (' + (file.size / 1024 / 1024).toFixed(2) + ' MB)';
+    document.getElementById('hapusFile').style.display = 'inline';
+  }
+  function hapusFile(ev) {
+    if (ev) ev.preventDefault();
+    fileUndangan = null;
+    document.getElementById('undangan').value = '';
+    document.getElementById('drop').className = 'drop';
+    document.getElementById('dropTxt').textContent = TEKS_DROP;
+    document.getElementById('hapusFile').style.display = 'none';
+  }
+  (function () {
+    const drop = document.getElementById('drop');
+    ['dragenter', 'dragover'].forEach(function (n) {
+      drop.addEventListener(n, function (e) { e.preventDefault(); drop.classList.add('over'); });
+    });
+    ['dragleave', 'drop'].forEach(function (n) {
+      drop.addEventListener(n, function (e) { e.preventDefault(); drop.classList.remove('over'); });
+    });
+    drop.addEventListener('drop', function (e) { pilihFile(e.dataTransfer.files[0]); });
+  })();
+
+  /* ---------- Helper ---------- */
+  function bacaFile(file) {
+    return new Promise(function (ok, gagal) {
+      const r = new FileReader();
+      r.onload = function () { ok(new Uint8Array(r.result)); };
+      r.onerror = gagal;
+      r.readAsArrayBuffer(file);
+    });
+  }
+  function keBase64(bytes) {
+    let bin = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) {
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    }
+    return btoa(bin);
+  }
+  function dariBase64(b64) {
+    const bin = atob(b64), out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  /** Gambar selain JPG/PNG diubah ke PNG lewat canvas */
+  function gambarKePng(bytes, type) {
+    return new Promise(function (ok, gagal) {
+      const img = new Image();
+      img.onload = function () {
+        const c = document.createElement('canvas');
+        c.width = img.naturalWidth; c.height = img.naturalHeight;
+        c.getContext('2d').drawImage(img, 0, 0);
+        c.toBlob(function (b) { b.arrayBuffer().then(function (a) { ok(new Uint8Array(a)); }); }, 'image/png');
+      };
+      img.onerror = gagal;
+      img.src = URL.createObjectURL(new Blob([bytes], { type: type }));
+    });
+  }
+
+  /** Gabungkan PDF SPPD + surat undangan (PDF atau gambar) jadi 1 PDF */
+  async function gabungPdf(sppdBytes, undBytes, undType) {
+    const out = await PDFLib.PDFDocument.create();
+    async function tambahPdf(bytes) {
+      const doc = await PDFLib.PDFDocument.load(bytes, { ignoreEncryption: true });
+      (await out.copyPages(doc, doc.getPageIndices())).forEach(function (p) { out.addPage(p); });
+    }
+    await tambahPdf(sppdBytes);
+    if (undBytes) {
+      if (undType === 'application/pdf') {
+        await tambahPdf(undBytes);
+      } else {
+        const img = undType === 'image/jpeg'
+          ? await out.embedJpg(undBytes)
+          : await out.embedPng(undType === 'image/png' ? undBytes : await gambarKePng(undBytes, undType));
+        const W = 595.28, H = 841.89, M = 28;   // A4, margin ~1 cm
+        const sk = Math.min((W - 2 * M) / img.width, (H - 2 * M) / img.height);
+        const w = img.width * sk, h = img.height * sk;
+        out.addPage([W, H]).drawImage(img, { x: (W - w) / 2, y: H - M - h, width: w, height: h });
+      }
+    }
+    return out.save();
+  }
+
+  /** Render semua halaman PDF jadi gambar, lalu buka dialog print */
+  async function cetakPdf(bytes) {
+    pdfjsLib.GlobalWorkerOptions.workerSrc =
+      'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    const area = document.getElementById('printArea');
+    area.innerHTML = '';
+    const pdf = await pdfjsLib.getDocument({ data: bytes.slice(0) }).promise;
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const page = await pdf.getPage(i);
+      const vp = page.getViewport({ scale: 2.5 });
+      const c = document.createElement('canvas');
+      c.width = vp.width; c.height = vp.height;
+      await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+      const img = new Image();
+      img.src = c.toDataURL('image/jpeg', 0.92);
+      await img.decode();
+      const hal = document.createElement('div');
+      hal.className = 'hal';
+      hal.appendChild(img);
+      area.appendChild(hal);
+    }
+    window.print();
+  }
+
+  /* ---------- Simpan & Print ---------- */
+  let terakhir = null;   // PDF terakhir, untuk print ulang
+
+  async function kirim(ev) {
+    ev.preventDefault();
+    const mauPrint = ev.submitter && ev.submitter.dataset.print === '1';
+    const msg = document.getElementById('msg');
+    const btnP = document.getElementById('btnPrint'), btnS = document.getElementById('btnSimpan');
+    const status = function (t) { btnP.textContent = t; };
+    btnP.disabled = btnS.disabled = true;
+    msg.className = 'msg';
+
+    try {
+      const data = Object.fromEntries(new FormData(f).entries());
+      let undBytes = null, undType = '';
+      if (fileUndangan) {
+        status('Membaca undangan...');
+        undBytes = await bacaFile(fileUndangan);
+        undType = fileUndangan.type;
+        data.undangan = { name: fileUndangan.name, mimeType: undType, base64: keBase64(undBytes) };
+      }
+
+      status('Menyimpan SPPD...');
+      const res = await api('simpan', { data: data });
+      let bytes = dariBase64(res.pdfBase64), urlGab = '';
+
+      if (undBytes) {
+        status('Menggabungkan undangan...');
+        bytes = await gabungPdf(bytes, undBytes, undType);
+        urlGab = await api('gabungan', { row: res.row, noReg: res.noReg, base64: keBase64(bytes),
+                               namaFile: res.namaFile.replace(/\.pdf$/i, '') + ' + Undangan.pdf' });
+      }
+      terakhir = bytes;
+
+      msg.className = 'msg ok';
+      msg.innerHTML = 'SPPD berhasil disimpan (No. Registrasi <b>' + res.noReg + '</b>, ' + res.lama + ' hari)' +
+        (undBytes ? ' beserta surat undangan.' : '.') +
+        '<div class="hasil">' +
+        '<button type="button" class="primary" onclick="printUlang()">&#128424; Print ' +
+          (undBytes ? 'SPPD + Undangan' : 'SPPD') + '</button>' +
+        '<a href="' + (urlGab || res.url) + '" target="_blank">Buka PDF' + (urlGab ? ' gabungan' : '') + '</a>' +
+        (urlGab ? '<a href="' + res.url + '" target="_blank">PDF SPPD saja</a>' : '') + '</div>';
+
+      f.reset(); hapusFile(); hitungLama(); isiSelect();
+      f.tempatBerangkat.value = KONFIG.TEMPAT_KEDUDUKAN || '';
+      f.dikeluarkanDi.value = KONFIG.DIKELUARKAN_DI || '';
+      if (mauPrint) { status('Menyiapkan print...'); await cetakPdf(bytes); }
+    } catch (err) {
+      msg.className = 'msg err';
+      msg.textContent = 'Gagal: ' + (err && err.message ? err.message : err);
+    } finally {
+      btnP.disabled = btnS.disabled = false;
+      status('🖨 Simpan & Print');
+    }
+  }
+
+  async function printUlang() {
+    if (!terakhir) return;
+    try { await cetakPdf(terakhir); }
+    catch (e) { alert('Gagal menyiapkan print: ' + e.message); }
+  }
+
+  muatData();
+</script>
+</body>
+</html>
